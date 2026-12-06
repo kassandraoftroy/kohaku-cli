@@ -49,15 +49,15 @@ Set your RPC once per shell (Sepolia for `--testnet` wallets):
 export RPC_URL="https://sepolia.infura.io/v3/YOUR_KEY"
 ```
 
-`RPC_URL` remains the read endpoint for balances, nonces, gas, simulations, and receipts. Ordinary chain reads remain on clearnet; name lookups and name-management queries use the same endpoint over Tor. In v0.1.11, signed plain transactions use a separate submit endpoint over Tor: `https://ethereum-rpc.publicnode.com` on mainnet or `https://ethereum-sepolia-rpc.publicnode.com` on Sepolia. Override it explicitly when needed:
+`RPC_URL` remains the read endpoint for balances, nonces, gas, simulations, and receipts. Ordinary chain reads remain on clearnet; name lookups and name-management queries use the same endpoint over Tor. Explicitly configured loopback RPC endpoints (`localhost`, `127.0.0.0/8`, or `[::1]`) are accessed directly so local nodes remain usable. Signed plain transactions use a separate submit endpoint over Tor: `https://ethereum-rpc.publicnode.com` on mainnet or `https://ethereum-sepolia-rpc.publicnode.com` on Sepolia. Override it explicitly when needed:
 
 ```bash
 export KOHAKU_SUBMIT_RPC_URL="https://your-submit-endpoint.example/rpc"
 ```
 
-The submit endpoint is checked for the selected chain before any signed bytes are sent. Remote endpoints require HTTPS (HTTP is allowed for onion services and local development). There is no automatic retry or fallback to `RPC_URL` after an uncertain send; use the retained transaction hash to reconcile before retrying. Your chosen read RPC still sees queries, and Tor does not change on-chain transaction linkage. `--without-tor` or `KOHAKU_WITHOUT_TOR=1` explicitly disables Tor for name lookups, private HTTP and transaction submission.
+The submit endpoint is checked for the selected chain before any signed bytes are sent. Remote endpoints require HTTPS (HTTP is allowed for onion services and local development). A loopback `KOHAKU_SUBMIT_RPC_URL`, such as `http://localhost:8545`, receives the transaction directly, with redirects blocked. There is no automatic retry or fallback to `RPC_URL` after an uncertain send; use the retained transaction hash to reconcile before retrying. Your chosen read RPC still sees queries, and Tor does not change on-chain transaction linkage. `--without-tor` or `KOHAKU_WITHOUT_TOR=1` explicitly disables Tor for name lookups, private HTTP and transaction submission.
 
-Name resolution, uncached profile discovery, and all name-management queries use Tor for both resolver contract calls and offchain ENS/CCIP gateways, including gateways sharing the read RPC's hostname. This also covers `export-private-key --address <name>` and Tornado relayer ENS discovery inside the SDK worker. Tor failures stop the lookup without a clearnet fallback. `.eth`, `.gwei`, and `.wei` resolution requires a suitable mainnet RPC reachable over Tor. Cached profile display needs no name lookup.
+Name resolution, uncached profile discovery, and all name-management queries use Tor for remote resolver contract calls and all offchain ENS/CCIP gateways, including gateways sharing the read RPC's hostname. Only the exact configured loopback RPC endpoint uses the direct route; an offchain gateway pointing to localhost still uses Tor. This also covers `export-private-key --address <name>` and Tornado relayer ENS discovery inside the SDK worker. Tor failures stop remote lookups without a clearnet fallback. `.eth`, `.gwei`, and `.wei` resolution requires a suitable mainnet RPC. Cached profile display needs no name lookup.
 
 Optionally set a default privacy protocol so `shield` / `unshield` can omit `--protocol`, and so `balances` includes that protocol’s private balances by default:
 

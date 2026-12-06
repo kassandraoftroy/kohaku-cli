@@ -153,7 +153,16 @@ function resolveRequestUrl(input: RequestInfo | URL): string {
 
 function isLoopbackHostname(hostname: string): boolean {
   const h = hostname.toLowerCase();
-  return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "[::1]";
+  return /^127\.(?:\d{1,3}\.){2}\d{1,3}$/.test(h) ||
+    h === "localhost" || h === "localhost." || h === "::1" || h === "[::1]";
+}
+
+/** Only explicit HTTP(S) loopback endpoints qualify for the local RPC route. */
+export function isLoopbackRpcUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && isLoopbackHostname(url.hostname);
+  } catch { return false; }
 }
 
 function shouldUseClearnet(urlStr: string): {
@@ -530,6 +539,20 @@ export function capturePrivateFetch(): typeof fetch {
   return (input, init) => run(kohakuPrivateFetch, input, init);
 }
 
+/** Direct access is reserved for an explicitly configured local RPC endpoint. */
+export async function kohakuLoopbackFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = resolveRequestUrl(input);
+  if (!isLoopbackRpcUrl(url)) throw new Error("The local RPC route requires a loopback HTTP(S) endpoint.");
+  ensureKohakuFetchPatch();
+  const options = { ...init, redirect: "error" as const, credentials: "omit" as const };
+  const method = resolveRequestMethod(input, options);
+  const body = method === "POST" ? await requestBodyBytesForCache(input, options) : undefined;
+  const rpcMethod = body ? peekJsonRpcMethod(body) : undefined;
+  return loggedFetch(input, options, { via: "clearnet", clearnetReason: "loopback", url,
+    requestBytes: body?.length, rpcMethod, category: "rpc", sensitive: true },
+  () => clearnetFetch(input, options));
+}
+
 async function kohakuFetchInner(
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -809,6 +832,11 @@ function envDisablesTor(): boolean {
   return v === "1" || v === "true" || v === "yes";
 }
 
+/** Resolve the flag, environment and inherited opt-out consistently. */
+export function resolveTorEnabled(enabled: boolean): boolean {
+  return enabled && !envDisablesTor() && torMode.getStore() !== false;
+}
+
 export type WithTorOptions = {
   onStatus?: (message: string) => void;
   /** Absolute RPC URL — its hostname stays on clearnet for fetch-based callers. */
@@ -842,7 +870,7 @@ export async function withTor<T>(
   opts: WithTorOptions,
   fn: () => Promise<T>
 ): Promise<T> {
-  const useTor = enabled && !envDisablesTor() && torMode.getStore() !== false;
+  const useTor = resolveTorEnabled(enabled);
   const run = () => torMode.run(useTor, () => withTorInner(useTor, opts, fn));
   if (opts.walletDir) {
     return runWithWalletTrafficLog(opts.walletDir, run);

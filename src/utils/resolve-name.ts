@@ -16,15 +16,16 @@ import { createPublicClient, getAddress, http, isAddress } from "viem";
 import { mainnet } from "viem/chains";
 import { createEthereumNames } from "@1001-digital/ethereum-names";
 import { privateCcipRequest } from "./private-ccip-read.js";
-import { kohakuPrivateFetch, withTor } from "./tor.js";
+import { withTor } from "./tor.js";
+import { configuredRpcFetch } from "./configured-rpc-fetch.js";
 
 const SUPPORTED_TLDS = [".eth", ".gwei", ".wei"] as const;
 
-/** Both resolver RPC calls and offchain callbacks must use Tor unless opted out. */
+/** Remote resolver RPC and offchain callbacks use Tor; configured local RPC stays local. */
 export function createNameResolutionClients(rpcUrl: string, reversePriority?: Array<"ens" | "gns" | "wns">) {
   const client = createPublicClient({
     chain: mainnet,
-    transport: http(rpcUrl, { fetchFn: kohakuPrivateFetch, retryCount: 0 }),
+    transport: http(rpcUrl, { fetchFn: configuredRpcFetch(rpcUrl), retryCount: 0 }),
     ccipRead: { request: privateCcipRequest },
   });
   return { client, names: createEthereumNames({ client, ...(reversePriority ? { reversePriority } : {}) }) };
