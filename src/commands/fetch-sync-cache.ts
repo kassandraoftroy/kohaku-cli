@@ -14,7 +14,7 @@ import {
   syncCacheV2Dir,
   type SyncCacheV2Manifest,
 } from "../utils/sync-cache-v2.js";
-import { ensureKohakuFetchPatch, withTor } from "../utils/tor.js";
+import { ensureKohakuFetchPatch, resolveTorEnabled, withTor } from "../utils/tor.js";
 
 const MANIFEST_TIMEOUT_MS = 60_000;
 const FILE_ATTEMPTS = 3;
@@ -75,10 +75,10 @@ export function registerFetchSyncCacheCommand(program: Command): void {
         const dataDir = opts.dataDir ?? DEFAULT_DATA_DIR;
         setPublicSyncCacheDataDir(dataDir);
         ensureKohakuFetchPatch();
-        const useTor = !opts.withoutTor;
+        const useTor = resolveTorEnabled(!opts.withoutTor);
         const cacheDir = syncCacheV2Dir(dataDir);
         if (!opts.nonInteractive) {
-          console.error(chalk.dim(`Sync cache: ${cacheDir}\nBase URL: ${syncCacheV2BaseUrl()}\nRoute: ${useTor ? "Tor" : "clearnet (--without-tor)"}`));
+          console.error(chalk.dim(`Sync cache: ${cacheDir}\nBase URL: ${syncCacheV2BaseUrl()}\nRoute: ${useTor ? "Tor" : "clearnet"}`));
         }
 
         const result = await withTor(useTor, {

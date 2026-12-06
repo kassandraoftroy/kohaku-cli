@@ -11,8 +11,9 @@ import {
 import { mainnet, sepolia } from "viem/chains";
 
 import { appendNetworkTraffic, redactUrl } from "./network-traffic-log.js";
-import { kohakuPrivateFetch, resolvePimlicoBundlerUrl } from "./tor.js";
+import { resolvePimlicoBundlerUrl } from "./tor.js";
 import { privateCcipRequest } from "./private-ccip-read.js";
+import { configuredRpcFetch } from "./configured-rpc-fetch.js";
 import { expectedChainIdStringFromWalletDir } from "./wallets-util";
 
 export type KohakuPublicClient = PublicClient<Transport, Chain>;
@@ -141,9 +142,10 @@ export async function makePrivatePublicClient(rpcUrl: string): Promise<KohakuPub
 }
 
 async function makeRpcClient(rpcUrl: string, privateNetwork: boolean): Promise<KohakuPublicClient> {
+  const privateFetch = privateNetwork ? configuredRpcFetch(rpcUrl) : undefined;
   let chainId: bigint;
   try {
-    chainId = await detectChainId(rpcUrl, privateNetwork ? kohakuPrivateFetch : fetch);
+    chainId = await detectChainId(rpcUrl, privateFetch ?? fetch);
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     throw new Error(
@@ -156,7 +158,7 @@ async function makeRpcClient(rpcUrl: string, privateNetwork: boolean): Promise<K
   return createPublicClient({
     chain,
     transport: http(rpcUrl, {
-      fetchFn: privateNetwork ? kohakuPrivateFetch : wrapFetchWithTrafficLog(rpcUrl),
+      fetchFn: privateFetch ?? wrapFetchWithTrafficLog(rpcUrl),
       ...(privateNetwork ? { retryCount: 0 } : {}),
       timeout: RPC_HTTP_TIMEOUT_MS,
       // Coalesce concurrent JSON-RPC calls into one HTTP POST (any compliant node).

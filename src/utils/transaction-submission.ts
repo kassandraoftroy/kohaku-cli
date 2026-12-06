@@ -1,5 +1,6 @@
 import { keccak256, type Hash, type Hex } from "viem";
-import { kohakuPrivateFetch, withTor } from "./tor.js";
+import { isLoopbackRpcUrl, withTor } from "./tor.js";
+import { configuredRpcFetch } from "./configured-rpc-fetch.js";
 
 /** Separate from RPC_URL: only chain verification and signed sends go here. */
 export const DEFAULT_SUBMIT_RPC_URLS: Readonly<Record<string, string>> = {
@@ -13,7 +14,7 @@ export function resolveSubmitRpcUrl(chainId: bigint): string {
   let url: URL;
   try { url = new URL(input); }
   catch { throw new Error("KOHAKU_SUBMIT_RPC_URL must be a complete HTTP(S) URL."); }
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const local = isLoopbackRpcUrl(url.href);
   if (url.username || url.password || url.hash ||
       (url.protocol !== "https:" && !(url.protocol === "http:" && (local || url.hostname.endsWith(".onion"))))) {
     throw new Error("The submit endpoint must use HTTPS, onion HTTP, or local HTTP, without URL credentials or a fragment.");
@@ -29,7 +30,7 @@ export class TransactionSubmissionError extends Error {
 }
 
 async function rpc(url: string, method: string, params: unknown[]): Promise<unknown> {
-  const response = await kohakuPrivateFetch(url, {
+  const response = await configuredRpcFetch(url)(url, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal: AbortSignal.timeout(180_000), credentials: "omit", redirect: "error", cache: "no-store",
@@ -44,7 +45,7 @@ async function rpc(url: string, method: string, params: unknown[]): Promise<unkn
   return body.result;
 }
 
-/** Send once over Tor, with no retry or fallback to the configured read RPC. */
+/** Send once: Tor for remote endpoints, direct for an explicit loopback endpoint. */
 export async function submitSignedTransaction(
   serializedTransaction: Hex,
   chainId: bigint,
@@ -52,7 +53,7 @@ export async function submitSignedTransaction(
 ): Promise<Hash> {
   const url = resolveSubmitRpcUrl(chainId);
   const hash = keccak256(serializedTransaction);
-  return withTor(true, {}, async () => {
+  const send = async () => {
     let submittedChain: unknown;
     try { submittedChain = await rpc(url, "eth_chainId", []); }
     catch { throw new Error("Could not verify the transaction submission endpoint's chain. No signed transaction was sent."); }
@@ -68,5 +69,6 @@ export async function submitSignedTransaction(
       throw new TransactionSubmissionError(hash, "The submit endpoint returned a different transaction hash.");
     }
     return hash;
-  });
+  };
+  return isLoopbackRpcUrl(url) ? send() : withTor(true, {}, send);
 }

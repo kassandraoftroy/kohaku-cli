@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-07
+
+### Changed
+
+- Bump the CLI to `0.1.12`; SDK and dependency versions are unchanged.
+
+### Fixed
+
+- Send ENS reads and signed transaction submissions directly to explicitly configured loopback RPC endpoints, including local nodes used for classic relayer discovery. Remote RPC endpoints and offchain ENS gateways retain their Tor routing, with no automatic fallback between local and remote endpoints.
+- Report the effective `fetch-sync-cache` route in both human and JSON output when Tor is disabled through `KOHAKU_WITHOUT_TOR`, `--without-tor`, or an inherited opt-out.
+
 ## [0.1.11] - 2026-11-26
 
 ### Added
