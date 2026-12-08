@@ -1,9 +1,6 @@
 # kohaku-cli
 
 > [!IMPORTANT]
-> NOTICE: this CLI has **NOT BEEN AUDITED** and **IS UNDER ACTIVE DEVELOPMENT** and **HAS BEEN WRITTEN WITH HELP FROM CLAUDE** et al. **DO NOT USE ON MAINNET** unless you know **EXACTLY WHAT YOU ARE DOING** and understand **YOU RISK CATASTROPHIC LOSS OF FUNDS**.
-
-> [!IMPORTANT]
 > Update 06/12/26 Security of the BN254 Curve has been strongly called into question in [This Ethereum Foundation Warning](https://blog.ethereum.org/2026/12/06/bn254-security-warning). This could catastrophically affect the security of ALL THREE privacy protocols (Tornado, Railgun, Privacy Pools V1) that this CLI interfaces with. Consider holding off on any privacy protocol interactions other than withdrawals/unshields.
   
 A command line interface wallet for moving funds between **public** Ethereum accounts (derived from your seed) and **private** balances on Tornado Cash, Railgun and Privacy Pools (V1) -- whose credentials also conveniently live on the wallet seed phrase. It also covers **ENS / GNS / WNS** names, **EIP-5564 stealth address** "profile" concept, and Tornado note import/export. The CLI encrypts your seed on disk, walks you through shield / unshield with prompts, and can run headlessly with `--non-interactive` for scripts and agents.
