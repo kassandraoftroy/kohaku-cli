@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Warn before Railgun unshields and private transfers that the paymaster fee exposes the payer's viewing public key, which makes those payments linkable ([kohaku-rs#214](https://github.com/ethereum/kohaku-rs/issues/214)).
+
 ## [0.1.12] - 2026-12-07
 
 ### Changed
