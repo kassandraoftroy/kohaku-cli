@@ -98,6 +98,7 @@ import {
   isRailgunFeeToken,
   railgunUnshieldFeeBps,
 } from "../utils/railgun-unshield-max.js";
+import { warnRailgunPaymaster } from "../utils/railgun-paymaster-warning.js";
 import {
   railgunTailFundAsset,
   resolveRailgunTailCallsGasEstimate,
@@ -252,6 +253,7 @@ async function runRailgunInternalTransfer(args: {
         as0xPrivateKey(executor.priv),
         railgunPimlicoBundlerUrl(chainId),
       );
+      warnRailgunPaymaster(quiet);
       const from = plugin.wallet.address;
       setRailgunActivityParticipants(from, recipient);
       await runWithSyncProgress({
@@ -837,6 +839,7 @@ export async function runUnshield(opts: UnshieldOpts): Promise<void> {
             railgunSmartAccountPrivateKey(recipientPriv, publicStorage),
             railgunPimlicoBundlerUrl(chainId)
           );
+          warnRailgunPaymaster(quiet);
           setRailgunActivityParticipants(
             (plugin as RailgunAdapter).wallet.address,
             privateTransfer ? payee! : recipient,
